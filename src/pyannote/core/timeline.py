@@ -808,6 +808,11 @@ class Timeline:
         :func:`pyannote.core.Timeline.support`
         """
 
+        yield from self._support_iter(collar, allowed_gaps=None)
+
+    def _support_iter(
+        self, collar: float, allowed_gaps: set[Segment] | None
+    ) -> Iterator[Segment]:
         # The support of an empty timeline is an empty timeline.
         if not self:
             return
@@ -828,7 +833,10 @@ class Timeline:
             # If there is no gap between new support segment and next segment
             # OR there is a gap with duration < collar seconds,
             possible_gap = segment ^ new_segment
-            if not possible_gap or possible_gap.duration < collar:
+            if not possible_gap or (
+                possible_gap.duration < collar
+                and (allowed_gaps is None or possible_gap in allowed_gaps)
+            ):
                 # Extend new support segment using next segment
                 new_segment |= segment
 

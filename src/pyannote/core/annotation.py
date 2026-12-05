@@ -1301,7 +1301,9 @@ class Annotation:
 
         return relabeled
 
-    def support(self, collar: float = 0.0) -> "Annotation":
+    def support(
+        self, collar: float = 0.0, *, fill_across_labels: bool = True
+    ) -> "Annotation":
         """Annotation support
 
         The support of an annotation is an annotation where contiguous tracks
@@ -1326,6 +1328,13 @@ class Annotation:
             Merge tracks with same label and separated by less than `collar`
             seconds. This is why 'A' tracks are merged in above figure.
             Defaults to 0.
+        fill_across_labels : bool, optional
+            Whether to fill a gap shorter than `collar` between tracks of the
+            same label when another label covers any part of the gap.
+            For example, in an A–B–A sequence with a short gap between the
+            two A tracks, True (default) extends A across the gap, overlapping
+            B. False keeps the A tracks separate. Both settings fill short
+            unlabeled gaps and merge touching or overlapping same-label tracks.
 
         Returns
         -------
@@ -1342,15 +1351,15 @@ class Annotation:
         # initialize an empty annotation
         # with same uri and modality as original
         support = self.empty()
+        # A gap between tracks of one label is unlabeled throughout exactly
+        # when it is also a gap in the full annotation.
+        allowed_gaps = None
+        if not fill_across_labels and collar > 0:
+            allowed_gaps = set(self.get_timeline(copy=False).gaps_iter())
+
         for label in self.labels():
-            # get timeline for current label
-            timeline = self.label_timeline(label, copy=True)
-
-            # fill the gaps shorter than collar
-            timeline = timeline.support(collar)
-
-            # reconstruct annotation with merged tracks
-            for segment in timeline.support():
+            timeline = self.label_timeline(label, copy=False)
+            for segment in timeline._support_iter(collar, allowed_gaps):
                 support[segment, next(generator)] = label
 
         return support
