@@ -857,7 +857,9 @@ class Timeline:
         # Add new segment to the timeline support
         yield new_segment
 
-    def support(self, collar: float = 0.0) -> "Timeline":
+    def support(
+        self, collar: float = 0.0, *, fillable_gaps: set[Segment] | None = None
+    ) -> "Timeline":
         """Timeline support
 
         The support of a timeline is the timeline with the minimum number of
@@ -886,13 +888,19 @@ class Timeline:
             Merge separated by less than `collar` seconds. This is why there
             are only two segments in the final timeline in the above figure.
             Defaults to 0.
+        fillable_gaps : set of Segment, optional
+            If provided, only fill gaps whose exact boundaries occur in this
+            set. By default, all gaps shorter than `collar` can be filled.
 
         Returns
         -------
         support : Timeline
             Timeline support
         """
-        return Timeline(segments=self.support_iter(collar), uri=self.uri)
+        return Timeline(
+            segments=self.support_iter(collar, fillable_gaps=fillable_gaps),
+            uri=self.uri,
+        )
 
     def duration(self) -> float:
         """Timeline duration

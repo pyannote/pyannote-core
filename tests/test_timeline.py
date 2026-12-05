@@ -110,6 +110,13 @@ def test_support(timeline):
     assert list(timeline.support(0.600)) == [Segment(0.5, 4), Segment(5, 10)]
 
 
+def test_support_fillable_gaps(timeline):
+    fillable_gaps = {Segment(4, 5)}
+    expected = [Segment(0.5, 8), Segment(8.5, 10)]
+    assert list(timeline.support(2, fillable_gaps=fillable_gaps)) == expected
+    assert list(timeline.support_iter(2, fillable_gaps=fillable_gaps)) == expected
+
+
 def test_gaps(timeline):
     assert list(timeline.gaps()) == [Segment(4, 5), Segment(8, 8.5)]
 
