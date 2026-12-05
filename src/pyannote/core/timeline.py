@@ -801,7 +801,7 @@ class Timeline:
         return Segment(start=0.0, end=0.0)
 
     def support_iter(
-        self, collar: float = 0.0, *, allowed_gaps: set[Segment] | None = None
+        self, collar: float = 0.0, *, fillable_gaps: set[Segment] | None = None
     ) -> Iterator[Segment]:
         """Yield support segments in chronological order.
 
@@ -809,7 +809,7 @@ class Timeline:
         ----------
         collar : float, optional
             Fill gaps shorter than this duration in seconds.
-        allowed_gaps : set of Segment, optional
+        fillable_gaps : set of Segment, optional
             If provided, only fill gaps whose exact boundaries occur in this
             set. By default, all gaps shorter than `collar` can be filled.
 
@@ -840,7 +840,7 @@ class Timeline:
             possible_gap = segment ^ new_segment
             if not possible_gap or (
                 possible_gap.duration < collar
-                and (allowed_gaps is None or possible_gap in allowed_gaps)
+                and (fillable_gaps is None or possible_gap in fillable_gaps)
             ):
                 # Extend new support segment using next segment
                 new_segment |= segment

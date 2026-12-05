@@ -1352,13 +1352,13 @@ class Annotation:
         support = self.empty()
         # A gap between tracks of one label is unlabeled throughout exactly
         # when it is also a gap in the full annotation.
-        allowed_gaps = None
+        unlabeled_gaps = None
         if not per_label and collar > 0:
-            allowed_gaps = set(self.get_timeline(copy=False).gaps_iter())
+            unlabeled_gaps = set(self.get_timeline(copy=False).gaps_iter())
 
         for label in self.labels():
             timeline = self.label_timeline(label, copy=False)
-            for segment in timeline.support_iter(collar, allowed_gaps=allowed_gaps):
+            for segment in timeline.support_iter(collar, fillable_gaps=unlabeled_gaps):
                 support[segment, next(generator)] = label
 
         return support
