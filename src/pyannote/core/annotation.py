@@ -1301,31 +1301,39 @@ class Annotation:
 
         return relabeled
 
-    def support(self, collar: float = 0.0) -> "Annotation":
+    def support(self, collar: float = 0.0, *, per_label: bool = True) -> "Annotation":
         """Annotation support
 
         The support of an annotation is an annotation where contiguous tracks
         with same label are merged into one unique covering track.
 
-        A picture is worth a thousand words::
+        Both gaps between A tracks are shorter than the collar. B covers
+        part of the first gap, and the second gap is unlabeled::
 
-            collar
-            |---|
+            input
+            |--A--|     |--A--|     |--A--|
+                   |-B-|
 
-            annotation
-            |--A--| |--A--|     |-B-|
-              |-B-|    |--C--|     |----B-----|
+            support(collar, per_label=True)
+            |--------------A--------------|
+                   |-B-|
 
-            annotation.support(collar)
-            |------A------|     |------B------|
-              |-B-|    |--C--|
+            support(collar, per_label=False)
+            |--A--|     |--------A--------|
+                   |-B-|
 
         Parameters
         ----------
         collar : float, optional
             Merge tracks with same label and separated by less than `collar`
-            seconds. This is why 'A' tracks are merged in above figure.
+            seconds.
             Defaults to 0.
+        per_label : bool, optional
+            If True (default), identify gaps separately for each label. In an
+            A-B-A sequence, the two A tracks merge if their gap is shorter
+            than `collar`, even when B covers part of that gap.
+            If False, fill only gaps that are unlabeled across the entire
+            annotation. In the same example, the A tracks stay separate.
 
         Returns
         -------
@@ -1342,15 +1350,23 @@ class Annotation:
         # initialize an empty annotation
         # with same uri and modality as original
         support = self.empty()
+        unlabeled_gaps = set()
+        if not per_label and collar > 0:
+            unlabeled_gaps = {
+                gap
+                for gap in self.get_timeline(copy=False).gaps_iter()
+                if gap.duration < collar
+            }
+
         for label in self.labels():
-            # get timeline for current label
-            timeline = self.label_timeline(label, copy=True)
+            timeline = self.label_timeline(label, copy=False)
+            if unlabeled_gaps:
+                # A label's gap is fully unlabeled only if both boundaries match.
+                gaps = unlabeled_gaps.intersection(timeline.gaps_iter())
+                if gaps:
+                    timeline = timeline.union(Timeline(gaps))
 
-            # fill the gaps shorter than collar
-            timeline = timeline.support(collar)
-
-            # reconstruct annotation with merged tracks
-            for segment in timeline.support():
+            for segment in timeline.support_iter(collar if per_label else 0.0):
                 support[segment, next(generator)] = label
 
         return support
