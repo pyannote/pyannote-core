@@ -3,8 +3,7 @@
 ## Unreleased
 
 - feat: add `per_label=False` to `Annotation.support` to fill gaps shorter than
-  `collar` only when the entire gap is unlabeled. The default (`per_label=True`)
-  still fills gaps independently for each label.
+  `collar` only when the entire gap is unlabeled.
 
 ## Version 6.1.0 (2026-10-15)
 
