@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Unreleased
+
+- feat: add `per_label=False` to `Annotation.support` to fill gaps shorter than
+  `collar` only when the entire gap is unlabeled. The default (`per_label=True`)
+  still fills gaps independently for each label.
+- feat: add `fillable_gaps` to `Timeline.support` and `Timeline.support_iter`
+  to restrict gap filling to the specified gaps shorter than `collar`.
+
 ## Version 6.1.0 (2026-10-15)
 
 - BREAKING: require Python 3.11 or newer; Python 3.10 is no longer supported
