@@ -1309,24 +1309,26 @@ class Annotation:
         The support of an annotation is an annotation where contiguous tracks
         with same label are merged into one unique covering track.
 
-        A picture is worth a thousand words::
+        Both gaps between A tracks are shorter than the collar. B covers
+        part of the first gap, and the second gap is unlabeled::
 
-            collar
-            |---|
+            input
+            |--A--|     |--A--|     |--A--|
+                   |-B-|
 
-            annotation
-            |--A--| |--A--|     |-B-|
-              |-B-|    |--C--|     |----B-----|
+            support(collar, fill_across_labels=True)
+            |--------------A--------------|
+                   |-B-|
 
-            annotation.support(collar)
-            |------A------|     |------B------|
-              |-B-|    |--C--|
+            support(collar, fill_across_labels=False)
+            |--A--|     |--------A--------|
+                   |-B-|
 
         Parameters
         ----------
         collar : float, optional
             Merge tracks with same label and separated by less than `collar`
-            seconds. This is why 'A' tracks are merged in above figure.
+            seconds.
             Defaults to 0.
         fill_across_labels : bool, optional
             Whether to fill a gap shorter than `collar` between tracks of the
@@ -1359,7 +1361,7 @@ class Annotation:
 
         for label in self.labels():
             timeline = self.label_timeline(label, copy=False)
-            for segment in timeline._support_iter(collar, allowed_gaps):
+            for segment in timeline.support_iter(collar, allowed_gaps=allowed_gaps):
                 support[segment, next(generator)] = label
 
         return support

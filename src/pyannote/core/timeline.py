@@ -800,19 +800,24 @@ class Timeline:
 
         return Segment(start=0.0, end=0.0)
 
-    def support_iter(self, collar: float = 0.0) -> Iterator[Segment]:
-        """Like `support` but returns a segment generator instead
+    def support_iter(
+        self, collar: float = 0.0, *, allowed_gaps: set[Segment] | None = None
+    ) -> Iterator[Segment]:
+        """Yield support segments in chronological order.
+
+        Parameters
+        ----------
+        collar : float, optional
+            Fill gaps shorter than this duration in seconds.
+        allowed_gaps : set of Segment, optional
+            If provided, only fill gaps whose exact boundaries occur in this
+            set. By default, all gaps shorter than `collar` can be filled.
 
         See also
         --------
         :func:`pyannote.core.Timeline.support`
         """
 
-        yield from self._support_iter(collar, allowed_gaps=None)
-
-    def _support_iter(
-        self, collar: float, allowed_gaps: set[Segment] | None
-    ) -> Iterator[Segment]:
         # The support of an empty timeline is an empty timeline.
         if not self:
             return
