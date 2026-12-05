@@ -1301,9 +1301,7 @@ class Annotation:
 
         return relabeled
 
-    def support(
-        self, collar: float = 0.0, *, per_label: bool = True
-    ) -> "Annotation":
+    def support(self, collar: float = 0.0, *, per_label: bool = True) -> "Annotation":
         """Annotation support
 
         The support of an annotation is an annotation where contiguous tracks
