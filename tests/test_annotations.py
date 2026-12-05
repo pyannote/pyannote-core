@@ -166,17 +166,17 @@ def test_support(annotation):
     assert actual == expected
 
 
-def test_support_fill_across_labels():
+def test_support_per_label():
     annotation = Annotation()
     for start in (0, 2, 4, 6):
         annotation[Segment(start, start + 1)] = "A"
     annotation[Segment(2.5, 3.5)] = "B"  # covers part of the second gap
     annotation[Segment(6, 7), "other"] = "B"  # only touches the third gap
 
-    across = annotation.support(collar=2, fill_across_labels=True)
+    across = annotation.support(collar=2, per_label=True)
     assert list(across.label_timeline("A")) == [Segment(0, 7)]
 
-    actual = annotation.support(collar=2, fill_across_labels=False)
+    actual = annotation.support(collar=2, per_label=False)
     assert list(actual.label_timeline("A")) == [Segment(0, 3), Segment(4, 7)]
     assert list(actual.label_timeline("B")) == [Segment(2.5, 3.5), Segment(6, 7)]
 

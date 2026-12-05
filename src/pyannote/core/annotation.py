@@ -1302,7 +1302,7 @@ class Annotation:
         return relabeled
 
     def support(
-        self, collar: float = 0.0, *, fill_across_labels: bool = True
+        self, collar: float = 0.0, *, per_label: bool = True
     ) -> "Annotation":
         """Annotation support
 
@@ -1316,11 +1316,11 @@ class Annotation:
             |--A--|     |--A--|     |--A--|
                    |-B-|
 
-            support(collar, fill_across_labels=True)
+            support(collar, per_label=True)
             |--------------A--------------|
                    |-B-|
 
-            support(collar, fill_across_labels=False)
+            support(collar, per_label=False)
             |--A--|     |--------A--------|
                    |-B-|
 
@@ -1330,13 +1330,12 @@ class Annotation:
             Merge tracks with same label and separated by less than `collar`
             seconds.
             Defaults to 0.
-        fill_across_labels : bool, optional
-            Whether to fill a gap shorter than `collar` between tracks of the
-            same label when another label covers any part of the gap.
-            For example, in an A–B–A sequence with a short gap between the
-            two A tracks, True (default) extends A across the gap, overlapping
-            B. False keeps the A tracks separate. Both settings fill short
-            unlabeled gaps and merge touching or overlapping same-label tracks.
+        per_label : bool, optional
+            If True (default), identify gaps separately for each label. In an
+            A-B-A sequence, the two A tracks merge if their gap is shorter
+            than `collar`, even when B covers part of that gap.
+            If False, fill only gaps that are unlabeled across the entire
+            annotation. In the same example, the A tracks stay separate.
 
         Returns
         -------
@@ -1356,7 +1355,7 @@ class Annotation:
         # A gap between tracks of one label is unlabeled throughout exactly
         # when it is also a gap in the full annotation.
         allowed_gaps = None
-        if not fill_across_labels and collar > 0:
+        if not per_label and collar > 0:
             allowed_gaps = set(self.get_timeline(copy=False).gaps_iter())
 
         for label in self.labels():
