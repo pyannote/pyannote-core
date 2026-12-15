@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- feat: add `per_label=False` to `Annotation.support` to fill gaps only when empty.
+
 ## Version 6.1.0 (2026-10-15)
 
 - BREAKING: require Python 3.11 or newer; Python 3.10 is no longer supported
