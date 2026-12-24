@@ -552,8 +552,9 @@ class Timeline:
         --------
         :func:`pyannote.core.Timeline.overlapping`
         """
-        boundary = Segment(start=t, end=t)
-        for segment in self.segments_list_.irange(maximum=boundary):
+        for segment in self.segments_list_:
+            if segment.start > t:
+                break
             if segment.overlaps(t):
                 yield segment
 
