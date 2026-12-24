@@ -639,7 +639,7 @@ class Annotation:
         overlap : `pyannote.core.Timeline`
            Timeline of the overlaps.
         """
-        if labels:
+        if labels is not None:
             annotation = self.subset(labels)
         else:
             annotation = self
