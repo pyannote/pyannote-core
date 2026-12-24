@@ -1532,6 +1532,8 @@ class Annotation:
         tracks = defaultdict(dict)
         labels = set()
         for segment, track, label in records:
+            if not segment:
+                continue
             tracks[segment][track] = label
             labels.add(label)
         annotation._tracks = SortedDict(tracks)
