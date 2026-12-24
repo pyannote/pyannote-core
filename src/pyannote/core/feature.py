@@ -260,7 +260,7 @@ class SlidingWindowFeature(np.lib.mixins.NDArrayOperatorsMixin):
 
     def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
         out = kwargs.get("out", ())
-        for x in inputs + out:
+        for x in inputs + tuple(x for x in out if x is not None):
             # Only support operations with instances of _HANDLED_TYPES.
             # Use SlidingWindowFeature instead of type(self) for isinstance to
             # allow subclasses that don't override __array_ufunc__ to
@@ -279,16 +279,20 @@ class SlidingWindowFeature(np.lib.mixins.NDArrayOperatorsMixin):
         data = getattr(ufunc, method)(*inputs, **kwargs)
 
         if type(data) is tuple:
-            # multiple return values
+            # An explicit destination is returned as-is. Only wrap new outputs.
+            destinations = out or (None,) * len(data)
             return tuple(
-                type(self)(x, self.sliding_window, labels=self.labels) for x in data
+                destination
+                if destination is not None
+                else type(self)(x, self.sliding_window, labels=self.labels)
+                for x, destination in zip(data, destinations)
             )
-        elif method == "at":
+        if method == "at":
             # no return value
             return None
-        else:
-            # one return value
-            return type(self)(data, self.sliding_window, labels=self.labels)
+        if out and out[0] is not None:
+            return out[0]
+        return type(self)(data, self.sliding_window, labels=self.labels)
 
     def align(self, to: "SlidingWindowFeature") -> "SlidingWindowFeature":
         """Align features by linear temporal interpolation
