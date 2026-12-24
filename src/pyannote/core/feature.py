@@ -211,8 +211,7 @@ class SlidingWindowFeature(np.lib.mixins.NDArrayOperatorsMixin):
             data = np.vstack([self.data[start:end, :] for start, end in clipped_ranges])
         else:
             # if all ranges are out of bounds, just return empty data
-            shape = (0,) + self.data.shape[1:]
-            data = np.empty(shape)
+            data = self.data[:0]
 
         # corner case when "fixed" duration cropping is requested:
         # correct number of samples even with out-of-bounds indices

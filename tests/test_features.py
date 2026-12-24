@@ -61,6 +61,23 @@ def test_crop_out_of_bounds(features):
     np.testing.assert_array_equal(expected, actual)
 
 
+def test_fully_padded_crop_preserves_integer_frame_values():
+    data = np.array([[2**53 + 1], [2**53 + 3]], dtype=np.int64)
+    features = SlidingWindowFeature(data, SlidingWindow(duration=1.0, step=1.0))
+    padded = features.crop(Segment(5.0, 7.0), mode="center", fixed=2.0)
+    assert padded.tolist() == [[2**53 + 3], [2**53 + 3]]
+    assert padded.dtype == data.dtype
+
+
+def test_out_of_bounds_crop_preserves_boolean_mask():
+    mask = SlidingWindowFeature(
+        np.array([[True], [False]]), SlidingWindow(duration=1.0, step=1.0)
+    )
+    cropped = mask.crop(Segment(5.0, 7.0), mode="strict")
+    assert cropped.shape == (0, 1)
+    assert cropped.dtype == bool
+
+
 def test_crop_fixed_out_of_bounds(features):
     segment = Segment(-2, 6.7)
     actual = features.crop(segment, mode="center", fixed=8.7)
