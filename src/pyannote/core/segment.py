@@ -78,6 +78,7 @@ See :class:`pyannote.core.Segment` for the complete reference.
 """
 
 import warnings
+from bisect import bisect_left
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Union
@@ -524,6 +525,33 @@ class SlidingWindow:
         elif mode == "center":
             return int(np.rint(from_duration / self.step))
 
+    def _strict_bound(self, time: float, *, end: bool) -> int:
+        """First frame starting at or after time, or ending strictly after it."""
+        # Division can land on either side of an integer. Check actual frame
+        # boundaries instead of loosening the crop by a tolerance.
+        offset = self.duration if end else 0.0
+        nearest = round((time - offset - self.start) / self.step)
+
+        def reached(index: int) -> bool:
+            # Crops need indices beyond self.end for padding, unlike __getitem__.
+            start = self.start + index * self.step
+            stop = start + self.duration
+            if AUTO_ROUND_TIME:
+                start, stop = Segment(start, stop)
+            return stop > time if end else start >= time
+
+        # Usually the two neighboring indices bracket the boundary. When
+        # timestamps coincide, expand the bracket to include the whole tie.
+        on_right = reached(nearest)
+        delta = -1 if on_right else 1
+        while reached(nearest + delta) == on_right:
+            delta *= 2
+        if abs(delta) == 1:
+            return nearest if on_right else nearest + 1
+
+        low, high = sorted((nearest, nearest + delta))
+        return low + bisect_left(range(low, high), True, key=reached)
+
     def crop(
         self,
         focus: Union[Segment, "Timeline"],
@@ -613,18 +641,9 @@ class SlidingWindow:
                 rng = (i, i + n)
 
         elif mode == "strict":
-            # find smallest integer i such that
-            # self.start + i x self.step >= focus.start
-            i_ = (focus.start - self.start) / self.step
-            i = int(np.ceil(i_))
-
+            i = self._strict_bound(focus.start, end=False)
             if fixed is None:
-                # find largest integer j such that
-                # self.start + j x self.step + self.duration <= focus.end
-                j_ = (focus.end - self.duration - self.start) / self.step
-                j = int(np.floor(j_))
-                rng = (i, j + 1)
-
+                rng = (i, self._strict_bound(focus.end, end=True))
             else:
                 n = self.samples(fixed, mode="strict")
                 rng = (i, i + n)
