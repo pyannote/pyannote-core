@@ -42,6 +42,39 @@ def test_crop_strict(features, segment):
     np.testing.assert_array_equal(expected, actual)
 
 
+def test_strict_crop_recovers_its_own_frames():
+    window = SlidingWindow(duration=1.28, step=1.28)
+    # Rounding the inferred end down (2) or the start up (469) loses the frame.
+    for index in (2, 469):
+        assert window.crop(window[index], mode="strict").tolist() == [index]
+
+
+def test_fixed_strict_crop_does_not_shift_features():
+    window = SlidingWindow(duration=1.28, step=1.28)
+    features = SlidingWindowFeature(np.arange(500)[:, None], window)
+    cropped = features.crop(window[469], mode="strict", fixed=window.duration)
+    np.testing.assert_array_equal(cropped, [[469]])
+
+
+def test_strict_crop_excludes_partial_frames():
+    window = SlidingWindow(duration=0.025, step=0.01)
+    frame = window[12]
+    for focus in (
+        Segment(np.nextafter(frame.start, np.inf), frame.end),
+        Segment(frame.start, np.nextafter(frame.end, -np.inf)),
+    ):
+        assert window.crop(focus, mode="strict").size == 0
+
+
+def test_strict_crop_respects_rounded_frame_boundaries(monkeypatch):
+    monkeypatch.setattr("pyannote.core.segment.AUTO_ROUND_TIME", True)
+    monkeypatch.setattr("pyannote.core.segment.SEGMENT_PRECISION", 0.001)
+    window = SlidingWindow(start=0.7, duration=0.03, step=0.0002)
+    # Five frames share the same timestamps at millisecond precision.
+    focus = window[5]
+    assert window.crop(focus, mode="strict").tolist() == [3, 4, 5, 6, 7]
+
+
 def test_crop_center(features, segment):
     actual = features.crop(segment, mode="center")
     expected = np.array([[2, 3, 4, 5, 6], [12, 13, 14, 15, 16]]).T
