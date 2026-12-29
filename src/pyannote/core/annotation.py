@@ -105,6 +105,7 @@ See :class:`pyannote.core.Annotation` for the complete reference.
 """
 
 import itertools
+import math
 import warnings
 from collections import defaultdict
 from collections.abc import Hashable, Iterable, Iterator
@@ -1465,7 +1466,9 @@ class Annotation:
         Returns
         -------
         discretized : SlidingWindowFeature
-            (num_frames, num_labels)-shaped binary features.
+            (num_frames, num_labels)-shaped binary features. A label is
+            active when the frame center lies in a segment of that label,
+            including its start and excluding its end.
         """
 
         if support is None:
@@ -1486,21 +1489,23 @@ class Annotation:
                 start=start_time, step=resolution, duration=resolution
             )
 
-        start_frame = resolution.closest_frame(start_time)
+        def first_frame(t: float) -> int:
+            """First non-negative frame index with center at or after t."""
+            offset = t - start_time - 0.5 * resolution.duration
+            # Avoid moving a boundary one frame forward when subtraction
+            # puts it just above an exact center (e.g. 10.15 - 10.0).
+            tol = 4 * max(math.ulp(t), math.ulp(start_time), math.ulp(offset))
+            return max(0, math.ceil((offset - tol) / resolution.step))
+
         if duration is None:
-            end_frame = resolution.closest_frame(end_time)
-            num_frames = end_frame - start_frame
+            num_frames = first_frame(end_time)
         else:
             num_frames = round(duration / resolution.step)
 
         data = np.zeros((num_frames, len(labels)), dtype=np.uint8)
         for k, label in enumerate(labels):
-            segments = cropped.label_timeline(label)
-            for start, stop in resolution.crop(
-                segments, mode="center", return_ranges=True
-            ):
-                data[max(0, start) : min(stop, num_frames), k] += 1
-        data = np.minimum(data, 1, out=data)
+            for segment in cropped.label_timeline(label):
+                data[first_frame(segment.start) : first_frame(segment.end), k] = 1
 
         return SlidingWindowFeature(data, resolution, labels=labels)
 
