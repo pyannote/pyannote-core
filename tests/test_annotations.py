@@ -7,6 +7,7 @@ from pyannote.core import (
     PYANNOTE_TRACK,
     Annotation,
     Segment,
+    SlidingWindow,
     Timeline,
 )
 
@@ -22,6 +23,36 @@ def annotation():
     annotation[Segment(8, 10), "anything"] = "Sheldon"
 
     return annotation
+
+
+def test_discretize_includes_last_frame_without_bleeding_across_boundaries():
+    annotation = Annotation()
+    annotation[Segment(0, 2)] = "A"
+    annotation[Segment(1, 3)] = "B"
+    annotation[Segment(4, 5)] = "A"
+
+    frames = annotation.discretize(resolution=1.0)
+    assert frames.labels == ["A", "B"]
+    assert frames.data.T.tolist() == [[1, 1, 0, 0, 1], [0, 1, 1, 0, 0]]
+
+
+def test_discretize_center_at_shared_boundary():
+    annotation = Annotation()
+    annotation[Segment(10.0, 10.15)] = "A"
+    annotation[Segment(10.15, 10.3)] = "B"
+    frames = annotation.discretize(resolution=0.1)
+    assert frames.data.T.tolist() == [[1, 0, 0], [0, 1, 1]]
+
+
+def test_discretize_overlapping_windows_and_fixed_length():
+    annotation = Annotation()
+    annotation[Segment(2.0, 3.5)] = "A"
+    resolution = SlidingWindow(duration=1.0, step=0.5)
+
+    frames = annotation.discretize(resolution=resolution)
+    assert frames.data.T.tolist() == [[1, 1]]
+    padded = annotation.discretize(resolution=resolution, duration=2.0)
+    assert padded.data.T.tolist() == [[1, 1, 0, 0]]
 
 
 def test_crop(annotation):
