@@ -1,3 +1,5 @@
+from string import ascii_uppercase
+
 import pandas as pd
 import pytest
 
@@ -9,6 +11,7 @@ from pyannote.core import (
     Segment,
     Timeline,
 )
+from pyannote.core.utils.generators import string_generator
 
 
 @pytest.fixture
@@ -142,6 +145,14 @@ def test_rename_labels(annotation):
     expected[Segment(8, 10), "_"] = "B"
     expected[Segment(8, 10), "anything"] = "C"
     assert actual == expected
+
+
+@pytest.mark.parametrize("collection", [list, set])
+def test_rename_labels_skips_existing_speakers(annotation, collection):
+    reserved = collection([*ascii_uppercase, "AA"])
+    renamed = annotation.rename_labels(generator=string_generator(skip=reserved))
+
+    assert renamed.labels() == ["AB", "AC", "AD"]
 
 
 def test_relabel_tracks(annotation):

@@ -69,9 +69,9 @@ def string_generator(skip: list | set | None = None) -> Iterator[str]:
     while True:
         # generate labels with current length
         for c in itertools.product(ascii_uppercase, repeat=r):
-            if c in skip:
-                continue
-            yield "".join(c)
+            label = "".join(c)
+            if label not in skip:
+                yield label
 
         # increment label length when all possibilities are exhausted
         r = r + 1
